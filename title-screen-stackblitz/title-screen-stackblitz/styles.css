@@ -1,0 +1,186 @@
+:root {
+  color-scheme: dark;
+  font-family: "Spectral", Georgia, serif;
+  background: #120d0b;
+  color: #efdcb4;
+}
+
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { background: #120d0b; user-select: none; }
+
+.title-screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #140c0a;
+  isolation: isolate;
+}
+
+.background-art, .shade-bottom, .shade-left, .embers, .vignette {
+  position: absolute;
+  inset: 0;
+}
+.background-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(.7) sepia(.12);
+}
+.pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+.shade-bottom {
+  background: linear-gradient(to top, rgba(18,10,8,.90), rgba(18,10,8,.15) 50%, rgba(42,14,10,.10));
+}
+.shade-left {
+  background: linear-gradient(to right, rgba(18,10,8,.75), rgba(18,10,8,.20) 50%, transparent);
+}
+.embers { overflow: hidden; pointer-events: none; }
+.vignette {
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 65%, rgba(12,6,5,.28) 100%);
+}
+
+.layout {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 56px;
+}
+.era p {
+  margin: 0;
+  color: #a8584a;
+  font: 10px "Silkscreen", monospace;
+  letter-spacing: .45em;
+  text-transform: uppercase;
+}
+.title-and-menu { max-width: 672px; }
+.logo {
+  margin: 0;
+  color: #efdcb4;
+  font-family: "IM Fell English SC", Georgia, serif;
+  font-weight: 400;
+  line-height: .82;
+  text-shadow: 0 4px 0 #2a120e, 0 0 40px rgba(120,30,20,.55);
+}
+.logo span { display: block; }
+.logo-ashes {
+  margin-bottom: 12px;
+  color: #b98d62;
+  font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+  letter-spacing: .5em;
+}
+.logo-of {
+  margin-bottom: 4px;
+  color: #8f6a4c;
+  font-size: clamp(1rem, 2vw, 1.3rem);
+  font-style: italic;
+  letter-spacing: .35em;
+}
+.logo-crown {
+  font-size: clamp(3.6rem, 11vw, 8.5rem);
+  letter-spacing: .04em;
+}
+.divider {
+  width: 224px;
+  height: 1px;
+  margin: 24px 0;
+  background: linear-gradient(to right, #8a3a30, transparent);
+}
+.tagline {
+  max-width: 384px;
+  margin: 0;
+  color: #a8927a;
+  font: italic 15px/1.625 "IM Fell English SC", Georgia, serif;
+}
+.menu {
+  display: flex;
+  flex-direction: column;
+  margin-top: 32px;
+  width: max-content;
+  font-family: "IM Fell English SC", Georgia, serif;
+}
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 16px 6px 0;
+}
+.sword {
+  display: block;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 10px;
+}
+.sword svg { display: block; }
+.sword-hidden { visibility: hidden; }
+.menu-label {
+  display: inline-block;
+  color: #b9a07c;
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: .025em;
+  text-shadow: 0 2px 0 #1a0f0c;
+}
+.selected .menu-label {
+  color: #f3e2bd;
+  transform: translateX(4px);
+  text-shadow: 0 0 18px rgba(216,137,74,.45), 0 2px 0 #2a120e;
+}
+.disabled .menu-label { color: #5d4c3e; }
+.menu-hint {
+  display: block;
+  margin-top: 4px;
+  color: #6e5a48;
+  font: 9px "Silkscreen", monospace;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  color: #6e5a48;
+  font: 9px "Silkscreen", monospace;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.press-enter { animation: flick 1.1s steps(2) infinite; }
+
+.ember {
+  position: absolute;
+  bottom: -10px;
+  width: 2px;
+  height: 2px;
+  background: #d8894a;
+  animation: ash linear infinite;
+}
+.rise {
+  animation: rise 1.4s cubic-bezier(.2,.7,.2,1) both;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes ash {
+  0% { transform: translate3d(0,0,0); opacity: 0; }
+  10% { opacity: .8; }
+  100% { transform: translate3d(-60px,-105vh,0); opacity: 0; }
+}
+@keyframes rise {
+  from { opacity: .85; transform: translate3d(0,8px,0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes flick { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+@media (max-width: 639px) {
+  .layout { padding: 40px 24px; }
+  .press-enter { display: none; }
+  .footer { gap: 12px; font-size: 7px; letter-spacing: .1em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise, .press-enter, .ember { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
