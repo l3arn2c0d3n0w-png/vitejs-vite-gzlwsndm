@@ -1,61 +1,36 @@
 // First playable scene: the stone dungeon test room.
-//
-// ASSET LOCATIONS (original uploaded artwork, copied unchanged into public/):
-//   public/Test room/Top-Down Pixel Art Stone Dungeon Room.png
-//   public/MC/Daniel’s Four-Direction Pixel Sprite Sheet.png   (preferred sheet)
-//   public/MC/sprites.png                                      (fallback sheet)
-//
-// The sprite-sheet layout and the wall rectangles below MUST be verified
-// against the actual artwork; they are marked UNVERIFIED and are the only
-// values that should need adjusting once the images are inspected.
 
 const ROOM_URL = encodeURI(`${import.meta.env.BASE_URL}Test room/Top-Down Pixel Art Stone Dungeon Room.png`)
-const SHEET_URLS = [
-  encodeURI(`${import.meta.env.BASE_URL}MC/Daniel’s Four-Direction Pixel Sprite Sheet.png`),
-  encodeURI(`${import.meta.env.BASE_URL}MC/sprites.png`),
-]
+const SHEET_URL = `${import.meta.env.BASE_URL}MC/sprites.png`
 
-// ── CONFIG ──────────────────────────────────────────────────────────────
 const CONFIG = {
-  // UNVERIFIED — read from the actual sheet once inspected.
-  // rows: which sheet row draws each facing, top-to-bottom.
-  // framesPerRow: columns per row. idleFrame: standing column.
-  // walkSequence: column order played while walking (classic JRPG rhythm).
-  // mirroredDirection: set to 'left' or 'right' if the sheet has only one
-  //   horizontal row; null when both exist.
   sprite: {
+    framesPerRow: 7,
     rows: { down: 0, left: 1, right: 2, up: 3 },
-    framesPerRow: 3,
-    idleFrame: 1,
-    walkSequence: [0, 1, 2, 1],
-    mirroredDirection: null,
+    idleFrame: 0,
+    walkSequence: [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1],
   },
-
-  // UNVERIFIED — trace the artwork's wall footprints in room-relative
-  // coordinates (0..1 across the image). Daniel's feet are blocked by these.
-  walls: {
-    top: { x0: 0.0, y0: 0.0, x1: 1.0, y1: 0.42 },
-    bottom: { x0: 0.0, y0: 0.93, x1: 1.0, y1: 1.0 },
-    left: { x0: 0.0, y0: 0.0, x1: 0.06, y1: 1.0 },
-    right: { x0: 0.94, y0: 0.0, x1: 1.0, y1: 1.0 },
+  collision: {
+    // These boundaries follow the visible floor inside the 1536×1024 room.
+    walls: [
+      { x0: 0.000, y0: 0.000, x1: 1.000, y1: 0.165 },
+      { x0: 0.000, y0: 0.765, x1: 1.000, y1: 1.000 },
+      { x0: 0.000, y0: 0.165, x1: 0.039, y1: 0.765 },
+      { x0: 0.961, y0: 0.165, x1: 1.000, y1: 0.765 },
+      { x0: 0.245, y0: 0.165, x1: 0.291, y1: 0.195 },
+      { x0: 0.585, y0: 0.165, x1: 0.630, y1: 0.195 },
+      { x0: 0.248, y0: 0.742, x1: 0.295, y1: 0.765 },
+      { x0: 0.580, y0: 0.742, x1: 0.627, y1: 0.765 },
+      { x0: 0.000, y0: 0.365, x1: 0.052, y1: 0.420 },
+      { x0: 0.948, y0: 0.365, x1: 1.000, y1: 0.420 },
+    ],
+    foot: { w: 0.026, h: 0.022 },
   },
-
-  // Foot hitbox size (room-relative) centered under Daniel.
-  foot: { w: 0.035, h: 0.018 },
-
-  // Character height as a fraction of the room's displayed height.
-  heroHeight: 0.14,
-
-  // Room-relative units per second; identical for straight and diagonal
-  // (diagonal is normalized). One animation step per `frameStep` traveled.
+  heroHeight: 0.18,
   walkSpeed: 0.28,
-  frameStep: 0.03,
-
-  start: { x: 0.5, y: 0.68 },
+  frameStep: 0.030,
+  start: { x: 0.500, y: 0.515 },
 }
-
-const DIRECTIONS = ['down', 'left', 'right', 'up']
-// ────────────────────────────────────────────────────────────────────────
 
 function loadImage(url) {
   return new Promise((resolve) => {
@@ -88,14 +63,23 @@ export function launchGame() {
   const keys = new Set()
   let roomImg = null
   let heroImg = null
-  let sheetMissing = [...SHEET_URLS]
   let rect = { x: 0, y: 0, w: 0, h: 0 }
   let last = performance.now()
 
   function resize() {
     canvas.width = window.innerWidth
     canvas.height = window.innerHeight
+    layout()
   }
+
+  function layout() {
+    if (!roomImg) return
+    const scale = Math.min(canvas.width / roomImg.width, canvas.height / roomImg.height)
+    const w = roomImg.width * scale
+    const h = roomImg.height * scale
+    rect = { x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, w, h }
+  }
+
   window.addEventListener('resize', resize)
   resize()
 
@@ -113,153 +97,127 @@ export function launchGame() {
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
 
-  function layout() {
-    if (!roomImg) return
-    const scale = Math.min(canvas.width / roomImg.width, canvas.height / roomImg.height)
-    const w = roomImg.width * scale
-    const h = roomImg.height * scale
-    rect = { x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, w, h }
-  }
-
   function footRect(x, y) {
-    const { w, h } = CONFIG.foot
+    const { w, h } = CONFIG.collision.foot
     return { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 }
   }
 
   function blocked(x, y) {
-    const f = footRect(x, y)
-    for (const wall of Object.values(CONFIG.walls)) {
-      if (rectsOverlap(f, wall)) return true
-    }
-    return x < 0 || x > 1 || y < 0 || y > 1
+    const foot = footRect(x, y)
+    return CONFIG.collision.walls.some((wall) => rectsOverlap(foot, wall))
   }
 
   function update(dt) {
-    let dx = 0
-    let dy = 0
-    if (keys.has('a') || keys.has('arrowleft')) dx -= 1
-    if (keys.has('d') || keys.has('arrowright')) dx += 1
-    if (keys.has('w') || keys.has('arrowup')) dy -= 1
-    if (keys.has('s') || keys.has('arrowdown')) dy += 1
+    let inputX = 0
+    let inputY = 0
+    if (keys.has('a') || keys.has('arrowleft')) inputX -= 1
+    if (keys.has('d') || keys.has('arrowright')) inputX += 1
+    if (keys.has('w') || keys.has('arrowup')) inputY -= 1
+    if (keys.has('s') || keys.has('arrowdown')) inputY += 1
 
-    hero.moving = dx !== 0 || dy !== 0
+    if (inputX === 0 && inputY === 0) {
+      hero.moving = false
+      return
+    }
+
+    const length = Math.hypot(inputX, inputY)
+    const step = (CONFIG.walkSpeed * dt) / length
+    const nextX = hero.x + inputX * step
+    const nextY = hero.y + inputY * step
+    const previousX = hero.x
+    const previousY = hero.y
+
+    // Resolve axes separately so diagonal movement slides naturally along walls.
+    if (!blocked(nextX, hero.y)) hero.x = nextX
+    if (!blocked(hero.x, nextY)) hero.y = nextY
+
+    const movedX = hero.x - previousX
+    const movedY = hero.y - previousY
+    const movedDistance = Math.hypot(movedX, movedY)
+    hero.moving = movedDistance > 0
     if (!hero.moving) return
 
-    if (Math.abs(dx) >= Math.abs(dy)) hero.dir = dx < 0 ? 'left' : 'right'
-    else hero.dir = dy < 0 ? 'up' : 'down'
-
-    const len = Math.hypot(dx, dy)
-    const step = (CONFIG.walkSpeed * dt) / len
-    const nx = hero.x + dx * step
-    const ny = hero.y + dy * step
-    const prevX = hero.x
-    const prevY = hero.y
-
-    // Per-axis resolution: sliding along walls, no corner slip-through,
-    // no jitter while held against a wall.
-    if (!blocked(nx, hero.y)) hero.x = nx
-    if (!blocked(hero.x, ny)) hero.y = ny
-
-    // Animation advances with actual distance traveled, so feet never
-    // slide when movement is stopped by a wall.
-    hero.distance += Math.hypot(hero.x - prevX, hero.y - prevY)
+    hero.distance += movedDistance
+    if (Math.abs(movedX) >= Math.abs(movedY)) hero.dir = movedX < 0 ? 'left' : 'right'
+    else hero.dir = movedY < 0 ? 'up' : 'down'
   }
 
   function frameIndex() {
     if (!hero.moving) return CONFIG.sprite.idleFrame
-    const seq = CONFIG.sprite.walkSequence
-    const idx = Math.floor(hero.distance / CONFIG.frameStep) % seq.length
-    return seq[idx]
+    const sequence = CONFIG.sprite.walkSequence
+    return sequence[Math.floor(hero.distance / CONFIG.frameStep) % sequence.length]
+  }
+
+  function drawMissing(message) {
+    ctx.fillStyle = '#0d0908'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.font = '12px "Silkscreen", monospace'
+    const lines = ['MISSING ORIGINAL ARTWORK', message]
+    const width = Math.max(...lines.map((line) => ctx.measureText(line).width)) + 48
+    const height = 76
+    const x = (canvas.width - width) / 2
+    const y = (canvas.height - height) / 2
+    ctx.fillStyle = 'rgba(18,10,8,.92)'
+    ctx.fillRect(x, y, width, height)
+    ctx.strokeStyle = 'rgba(168,88,74,.7)'
+    ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1)
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#a8584a'
+    ctx.fillText(lines[0], canvas.width / 2, y + 28)
+    ctx.fillStyle = '#efdcb4'
+    ctx.fillText(lines[1], canvas.width / 2, y + 52)
+    ctx.textAlign = 'left'
   }
 
   function draw() {
+    if (!roomImg) {
+      drawMissing('Test room/Top-Down Pixel Art Stone Dungeon Room.png')
+      return
+    }
+    if (!heroImg) {
+      drawMissing('MC/sprites.png')
+      return
+    }
+
     ctx.fillStyle = '#0d0908'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
-    if (!roomImg) return
-
     ctx.imageSmoothingEnabled = false
     ctx.drawImage(roomImg, rect.x, rect.y, rect.w, rect.h)
 
-    if (heroImg) {
-      const sp = CONFIG.sprite
-      const fw = heroImg.width / sp.framesPerRow
-      const fh = heroImg.height / DIRECTIONS.length
-      const scale = (rect.h * CONFIG.heroHeight) / fh
-      let row = sp.rows[hero.dir]
-      let flip = false
-      if (sp.mirroredDirection && hero.dir === sp.mirroredDirection) {
-        row = sp.rows[sp.mirroredDirection === 'left' ? 'right' : 'left']
-        flip = true
-      }
-      const frame = frameIndex()
-      const dw = fw * scale
-      const dh = fh * scale
-      // Anchor: feet centered on the hero position so feet stay aligned.
-      const dx = rect.x + hero.x * rect.w - dw / 2
-      const dy = rect.y + hero.y * rect.h - dh
-      if (flip) {
-        ctx.save()
-        ctx.translate(dx + dw, dy)
-        ctx.scale(-1, 1)
-        ctx.drawImage(heroImg, frame * fw, row * fh, fw, fh, 0, 0, dw, dh)
-        ctx.restore()
-      } else {
-        ctx.drawImage(heroImg, frame * fw, row * fh, fw, fh, dx, dy, dw, dh)
-      }
-    }
+    const frames = CONFIG.sprite
+    const frameWidth = heroImg.width / frames.framesPerRow
+    const frameHeight = heroImg.height / 4
+    const scale = (rect.h * CONFIG.heroHeight) / frameHeight
+    const drawWidth = frameWidth * scale
+    const drawHeight = frameHeight * scale
+    const drawX = rect.x + hero.x * rect.w - drawWidth / 2
+    const drawY = rect.y + hero.y * rect.h - drawHeight
+    const row = frames.rows[hero.dir]
+    const frame = frameIndex()
+
+    ctx.drawImage(
+      heroImg,
+      frame * frameWidth, row * frameHeight, frameWidth, frameHeight,
+      drawX, drawY, drawWidth, drawHeight,
+    )
 
     ctx.font = '10px "Silkscreen", monospace'
     ctx.fillStyle = 'rgba(239,220,180,.5)'
     ctx.fillText('WASD / ARROWS TO MOVE', 16, canvas.height - 16)
-
-    const missing = []
-    if (!heroImg && sheetMissing.length) missing.push(...sheetMissing)
-    if (!roomImg) missing.unshift(ROOM_URL)
-    if (missing.length) drawBanner(missing)
-  }
-
-  function drawBanner(missing) {
-    const lines = ['MISSING ARTWORK — ADD THE ORIGINAL UPLOADED FILES TO public/']
-    for (const m of missing) lines.push(m)
-    ctx.font = '12px "Silkscreen", monospace'
-    const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 48
-    const bh = lines.length * 22 + 28
-    const bx = (canvas.width - bw) / 2
-    const by = 24
-    ctx.fillStyle = 'rgba(18,10,8,.85)'
-    ctx.fillRect(bx, by, bw, bh)
-    ctx.strokeStyle = 'rgba(168,88,74,.6)'
-    ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1)
-    ctx.textAlign = 'center'
-    lines.forEach((l, i) => {
-      ctx.fillStyle = i === 0 ? '#a8584a' : '#efdcb4'
-      ctx.fillText(l, canvas.width / 2, by + 30 + i * 22)
-    })
-    ctx.textAlign = 'left'
   }
 
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     update(dt)
-    layout()
     draw()
     requestAnimationFrame(loop)
   }
 
-  loadImage(ROOM_URL).then((room) => {
+  Promise.all([loadImage(ROOM_URL), loadImage(SHEET_URL)]).then(([room, sheet]) => {
     roomImg = room
+    heroImg = sheet
     layout()
   })
-  ;(async () => {
-    for (const url of SHEET_URLS) {
-      const sheet = await loadImage(url)
-      if (sheet) {
-        heroImg = sheet
-        sheetMissing = []
-        return
-      }
-    }
-  })()
   requestAnimationFrame(loop)
 }

@@ -195,7 +195,11 @@ body { background: #120d0b; user-select: none; }
   background: #0d0908;
   animation: fadein 1.2s ease both;
 }
-#game-root canvas { display: block; }
+#game-root canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
 @keyframes fadein {
   from { opacity: 0; }
   to { opacity: 1; }
