@@ -184,3 +184,19 @@ body { background: #120d0b; user-select: none; }
 @media (prefers-reduced-motion: reduce) {
   .rise, .press-enter, .ember { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+.title-screen { transition: opacity 1.4s ease; }
+.title-screen.leaving { opacity: 0; pointer-events: none; }
+.title-screen.gone { display: none; }
+
+#game-root {
+  position: fixed;
+  inset: 0;
+  background: #0d0908;
+  animation: fadein 1.2s ease both;
+}
+#game-root canvas { display: block; }
+@keyframes fadein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

@@ -1,7 +1,21 @@
 import './style.css'
+import { launchGame } from './game.js'
 import titleBackground from '../title-screen-stackblitz/assets/title-bg.png'
 
-// Ashes of the Crown — decorative, non-interactive title screen.
+let started = false
+
+function startNewGame() {
+  if (started) return
+  started = true
+  const screen = document.querySelector('.title-screen')
+  screen.classList.add('leaving')
+  window.setTimeout(() => {
+    launchGame()
+    screen.classList.add('gone')
+  }, 1400)
+}
+
+// Ashes of the Crown — title screen. New Game starts the first playable scene.
 document.querySelector('#app').innerHTML = `
   <main class="title-screen" aria-label="Ashes of the Crown title screen">
     <img class="background-art pixelated" src="${titleBackground}" alt="" />
@@ -27,7 +41,7 @@ document.querySelector('#app').innerHTML = `
         </p>
 
         <nav class="menu rise" aria-label="Main menu" style="--delay: 1.4s">
-          <div class="menu-item selected" aria-current="true">
+          <div class="menu-item selected" id="menu-new-game" role="button" tabindex="0" aria-current="true">
             <span class="sword" aria-hidden="true">
               <svg width="20" height="10" viewBox="0 0 20 10" shape-rendering="crispEdges">
                 <rect x="0" y="4" width="3" height="2" fill="#6b2925"/>
@@ -62,7 +76,16 @@ document.querySelector('#app').innerHTML = `
   </main>
 `
 
-// Decorative embers only; the menu remains intentionally non-interactive.
+// Decorative embers; New Game is now clickable and Enter-activated.
+document.querySelector('#menu-new-game').addEventListener('click', startNewGame)
+window.addEventListener('keydown', (e) => {
+  if (started) return
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    startNewGame()
+  }
+})
+
 const emberLayer = document.querySelector('.embers')
 for (let i = 0; i < 6; i += 1) {
   const ember = document.createElement('span')
